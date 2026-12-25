@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FlickDrop</title>
+  <style>
+    :root {
+      --bg: #0b0d14;
+      --card: rgba(255, 255, 255, 0.06);
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #ff6b35;
+      --accent-2: #ff9f1c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
+      background: radial-gradient(circle at top right, rgba(255, 107, 53, 0.18), transparent 45%), var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 40px 20px 20px;
+      user-select: none;
+      -webkit-app-region: drag;
+    }
+    button, .list, .card { -webkit-app-region: no-drag; }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 17px;
+      box-shadow: 0 8px 20px rgba(255, 107, 53, 0.35);
+    }
+    .title { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+    .subtitle { font-size: 12px; color: var(--muted); }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 10px #22c55e;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 14px;
+      backdrop-filter: blur(18px);
+    }
+    .qr-box {
+      width: 104px;
+      height: 104px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .qr-box img { width: 96px; height: 96px; }
+    .pair-info h2 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+    .pair-url {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: var(--accent-2);
+      background: rgba(255, 159, 28, 0.1);
+      padding: 4px 8px;
+      border-radius: 6px;
+      display: inline-block;
+      margin: 6px 0;
+      user-select: text;
+    }
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .btn {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .btn:hover { background: rgba(255, 255, 255, 0.11); }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border: none;
+      color: #0b0d14;
+    }
+    .section-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .item-meta { min-width: 0; }
+    .item-name {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .item-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .item-btn {
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 38px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="brand">
+      <div class="logo">F</div>
+      <div>
+        <div class="title">FlickDrop</div>
+        <div class="subtitle" id="hostName">Ready on Wi-Fi</div>
+      </div>
+    </div>
+    <div class="pill">
+      <span class="dot"></span>
+      <span id="statusText">Listening</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="qr-box"><img id="qrImg" alt="Pair QR" /></div>
+    <div class="pair-info">
+      <h2>Pair your Android phone</h2>
+      <div class="subtitle">Same Wi-Fi required. Auto-discovers or enter:</div>
+      <div class="pair-url" id="pairUrl">Loading...</div>
+      <div class="subtitle" id="saveDir">Saving to ~/Downloads/FlickDrop</div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-primary" id="testFlickBtn">Test Flick Animation</button>
+    <button class="btn" id="openFolderBtn">Open Downloads</button>
+  </div>
+
+  <div class="section-label">Recent Flicks</div>
+  <div class="list" id="list">
+    <div class="empty">Flick a photo, video, or file from your phone<br />and it will slide onto your Mac screen.</div>
+  </div>
+
+  <script>
+    const listEl = document.getElementById('list');
+    const items = [];
+
+    function formatBytes(bytes) {
+      if (!bytes) return 'Handoff';
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / 1048576).toFixed(1)} MB`;
+    }
+
+    function renderList() {
+      if (items.length === 0) return;
+      listEl.innerHTML = '';
+      for (const item of items) {
+        const row = document.createElement('div');
+        row.className = 'item';
+
+        const meta = document.createElement('div');
+        meta.className = 'item-meta';
+
+        const name = document.createElement('div');
+        name.className = 'item-name';
+        name.textContent = item.filename || item.title || 'Flicked Item';
+
+        const sub = document.createElement('div');
+        sub.className = 'item-sub';
+        sub.textContent = `${item.deviceName || 'Phone'} • ${formatBytes(item.size)}`;
+
+        meta.appendChild(name);
+        meta.appendChild(sub);
+
+        const btn = document.createElement('button');
+        btn.className = 'item-btn';
+        btn.textContent = item.filePath ? 'Reveal' : 'Play';
+        btn.onclick = () => {
+          if (item.filePath) {
+            window.flickAPI.revealFile(item.filePath);
+          } else {
+            window.flickAPI.triggerTestFlick();
+          }
+        };
+
+        row.appendChild(meta);
+        row.appendChild(btn);
+        listEl.appendChild(row);
+      }
+    }
+
+    window.flickAPI.getInfo().then((info) => {
+      document.getElementById('hostName').textContent = info.hostName;
+      document.getElementById('pairUrl').textContent = info.pairUrl;
+      document.getElementById('qrImg').src = info.qrDataUrl;
+      document.getElementById('saveDir').textContent = `Saving to ${info.saveDir}`;
+      if (info.recentItems && info.recentItems.length) {
+        items.push(...info.recentItems);
+        renderList();
+      }
+    });
+
+    window.flickAPI.onItemReceived((item) => {
+      items.unshift(item);
+      if (items.length > 30) items.pop();
+      renderList();
+    });
+
+    window.flickAPI.onClientCount((count) => {
+      document.getElementById('statusText').textContent = count > 0 ? `${count} Connected` : 'Listening';
+    });
+
+    document.getElementById('testFlickBtn').onclick = () => window.flickAPI.triggerTestFlick();
+    document.getElementById('openFolderBtn').onclick = () => window.flickAPI.openSaveDir();
+  </script>
+</body>
+</html>

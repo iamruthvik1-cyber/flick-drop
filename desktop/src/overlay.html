@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>FlickDrop Overlay</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+      color: #f8fafc;
+    }
+    .stage {
+      width: 100%;
+      height: 100%;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .card {
+      width: 100%;
+      height: 100%;
+      background: rgba(15, 18, 28, 0.88);
+      backdrop-filter: blur(28px) saturate(160%);
+      border-radius: 22px;
+      border: 1px solid rgba(255, 130, 70, 0.45);
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.55),
+        0 0 32px rgba(255, 107, 53, 0.25);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transform: translateX(120%) scale(0.92);
+      opacity: 0;
+    }
+    .card.slide-in-right {
+      animation: slideInRight 0.52s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .card.slide-in-left {
+      animation: slideInLeft 0.52s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .card.slide-in-top {
+      animation: slideInTop 0.52s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .card.slide-out {
+      animation: slideOut 0.32s cubic-bezier(0.5, 0, 0.75, 0) forwards;
+    }
+
+    @keyframes slideInRight {
+      0% { transform: translateX(115%) scale(0.88); opacity: 0; }
+      70% { transform: translateX(-6px) scale(1.01); opacity: 1; }
+      100% { transform: translateX(0) scale(1); opacity: 1; }
+    }
+    @keyframes slideInLeft {
+      0% { transform: translateX(-115%) scale(0.88); opacity: 0; }
+      70% { transform: translateX(6px) scale(1.01); opacity: 1; }
+      100% { transform: translateX(0) scale(1); opacity: 1; }
+    }
+    @keyframes slideInTop {
+      0% { transform: translateY(-115%) scale(0.88); opacity: 0; }
+      70% { transform: translateY(6px) scale(1.01); opacity: 1; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    @keyframes slideOut {
+      to { transform: translateX(115%) scale(0.9); opacity: 0; }
+    }
+
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: #ff9f1c;
+      background: rgba(255, 107, 53, 0.16);
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+    .close-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .preview {
+      flex: 1;
+      border-radius: 14px;
+      background: rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      min-height: 0;
+    }
+    .preview img, .preview video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 14px;
+    }
+    .file-pill {
+      padding: 18px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 600;
+      color: #e2e8f0;
+      word-break: break-word;
+    }
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .name {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .action-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #ff6b35, #ff9f1c);
+      color: #0b0d14;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="card" id="card">
+      <div class="top">
+        <span class="badge" id="badge">FLICKED FROM PHONE</span>
+        <button class="close-btn" id="closeBtn">✕</button>
+      </div>
+      <div class="preview" id="preview"></div>
+      <div class="footer">
+        <div class="name" id="title">Item</div>
+        <button class="action-btn" id="actionBtn">Open</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const card = document.getElementById('card');
+    const preview = document.getElementById('preview');
+    const titleEl = document.getElementById('title');
+    const badgeEl = document.getElementById('badge');
+    const actionBtn = document.getElementById('actionBtn');
+    let autoHideTimer = null;
+    let currentItem = null;
+
+    function dismiss() {
+      clearTimeout(autoHideTimer);
+      card.classList.remove('slide-in-right', 'slide-in-left', 'slide-in-top');
+      card.classList.add('slide-out');
+      setTimeout(() => window.flickAPI.closeOverlay(), 320);
+    }
+
+    document.getElementById('closeBtn').onclick = dismiss;
+
+    window.flickAPI.onOverlayShow((item) => {
+      currentItem = item;
+      clearTimeout(autoHideTimer);
+
+      card.className = 'card';
+      void card.offsetWidth;
+      const edgeClass = item.edge === 'left' ? 'slide-in-left' : item.edge === 'top' ? 'slide-in-top' : 'slide-in-right';
+      card.classList.add(edgeClass);
+
+      badgeEl.textContent = item.kind === 'handoff' ? `HANDOFF • ${item.deviceName || 'Phone'}` : `FLICKED • ${item.deviceName || 'Phone'}`;
+      titleEl.textContent = item.filename || item.title || 'Received Item';
+      preview.innerHTML = '';
+
+      if (item.kind === 'image') {
+        const img = document.createElement('img');
+        img.src = item.fileUrl;
+        preview.appendChild(img);
+        actionBtn.style.display = 'inline-block';
+        actionBtn.textContent = 'Open';
+        actionBtn.onclick = () => window.flickAPI.openFile(item.filePath);
+        autoHideTimer = setTimeout(dismiss, 7000);
+      } else if (item.kind === 'video' || item.kind === 'handoff') {
+        const video = document.createElement('video');
+        video.src = item.fileUrl || item.url;
+        video.controls = true;
+        video.autoplay = item.playing !== false;
+        video.addEventListener('loadedmetadata', () => {
+          if (item.currentTime > 0 && item.currentTime < video.duration) {
+            video.currentTime = item.currentTime;
+          }
+        });
+        preview.appendChild(video);
+        if (item.filePath) {
+          actionBtn.style.display = 'inline-block';
+          actionBtn.textContent = 'Reveal';
+          actionBtn.onclick = () => window.flickAPI.revealFile(item.filePath);
+        } else {
+          actionBtn.style.display = 'none';
+        }
+      } else {
+        const box = document.createElement('div');
+        box.className = 'file-pill';
+        box.textContent = item.filename || 'File saved to Downloads/FlickDrop';
+        preview.appendChild(box);
+        actionBtn.style.display = 'inline-block';
+        actionBtn.textContent = 'Open';
+        actionBtn.onclick = () => window.flickAPI.openFile(item.filePath);
+        autoHideTimer = setTimeout(dismiss, 6500);
+      }
+    });
+  </script>
+</body>
+</html>

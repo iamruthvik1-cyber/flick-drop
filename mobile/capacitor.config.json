@@ -1,0 +1,9 @@
+{
+  "appId": "com.flickdrop.mobile",
+  "appName": "FlickDrop",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  }
+}
